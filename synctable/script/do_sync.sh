@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: MIT
 
-SYNCPATH="/opt/table"
+SYNCPATH="/var/www/mlat/synctable/table"
 
 if [ ! -d $SYNCPATH ]; then
     echo "$SYNCPATH doesn't exit, bailing"
@@ -20,7 +20,7 @@ NEW_COUNTFILE="$SYNCPATH/totalcount.json.new"
 PID_FILE="$SYNCPATH/.skript/do_sync.pid"
 PID=$$
 
-REGIONS_URL="http://127.0.0.1/mlat-map/mirror_regions.json"
+REGIONS_URL="http://127.0.0.1/syncmap/mirror_regions.json"
 REGIONS_FILE="${SYNCPATH}/data/mirror_regions.json"
 
 HEADER_FILE="curl_headers.txt"
@@ -56,8 +56,8 @@ update_region_file () {
         LAST_UPDATE=$NOW
 
         # Make sure the file is a sane size
-        SZ=$( stat -c %s $RFILE_TMP 2>&1 )
-        if [ $SZ -le 256 ]; then
+        SZ=$( stat -c %s $RFILE_TMP 2>SZ=$( stat -c %s $RFILE_TMP 2>&1 )1 )
+        if [ $SZ -le 50 ]; then
             echo "`date` :: Mirror file seems too small ($SZ bytes), keeping old file" 
             return 0
         fi
@@ -147,19 +147,7 @@ for i in $REGIONS; do
     cd $SYNCPATH
     if [ ! -d $i ]; then
         echo "`pp $i` ** ERROR: $i doesn't exit, attempting to create" 
-        mkdir $i 
-        RV=$?
-        if [ $RV -ne 0 ]; then
-            echo "`pp $i` ** FATAL - unable to create directory for $i, skipping" 
-            continue
-        fi
-        # Add the default links
-        echo "`pp $i` ** Creating links..." 
         pushd $i
-          ln -s ../js js
-          ln -s ../region-index.html index.html
-          ln -s ../css css
-          ln -s ../syncstats2.js syncstats2.js
           echo "`pp $i` ** Done creating links..." 
         popd
     fi
@@ -175,7 +163,7 @@ for i in $REGIONS; do
 
     UNIX_NOW=`date +%s`
 
-    URL="http://127.0.0.1/mlat-map/${i}/sync.json?$UNIX_NOW"
+    URL="http://127.0.0.1/syncmap/${i}/sync.json?$UNIX_NOW"
 
     LM_OK=0
     LM_OLD=0
@@ -328,9 +316,9 @@ for i in $REGIONS; do
         echo "`pp $i` ** WARNING: No count - forcing to 0" 
         CNT=0
     fi
-    if [ $OLD_TIME_U -gt 1 ]; then
+    if [ "x$OLD_TIME_U" != "x" ] && [ $OLD_TIME_U -gt 1 ]; then
         echo " \"$i\": [ $CNT, \"$OLD_TIME\", $OLD_TIME_U ]," >> $NEW_COUNTFILE
-    elif [ $LM_U -gt 1 ]; then
+    elif [ "x$LM_U" != "x" ] && [ $LM_U -gt 1 ]; then
         echo " \"$i\": [ $CNT, \"$LM\", $LM_U ]," >> $NEW_COUNTFILE
     else
         echo " \"$i\": [ $CNT, \"$LM\", 0 ]," >> $NEW_COUNTFILE
